@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Invoice Entry Register</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#007bff">
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js")
+      .then(reg => console.log("Service Worker registered:", reg.scope))
+      .catch(err => console.log("Service Worker failed:", err));
+  });
+}
+
+  </script>
+
+
+<style>
+    
+
+
+body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      margin: 0;
+      background: #f4f6f9;
+      animation: fadeIn 0.8s ease-in;
+    }
+
+    /* Header */
+    header {
+      background: #007bff;
+      color: white;
+      padding: 15px 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    }
+    header img {
+      height: 40px;
+      animation: float 3s ease-in-out infinite;
+    }
+    header h1 {
+      font-size: 22px;
+      margin: 0;
+      letter-spacing: 1px;
+    }
+
+    /* Container */
+    .form-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      margin: 20px auto;
+      max-width: 1200px;
+      animation: slideIn 0.6s ease-out;
+    }
+    label {
+      font-weight: bold;
+      display: inline-block;
+      margin-top: 8px;
+    }
+    input, textarea, button, select {
+      padding: 10px;
+      margin: 6px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      transition: all 0.3s;
+    }
+    input:focus, select:focus {
+      border-color: #007bff;
+      box-shadow: 0 0 6px rgba(0,123,255,0.4);
+      outline: none;
+    }
+
+    /* Buttons */
+    .btn {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      border: none;
+      margin-right: 8px;
+      transition: transform 0.2s, background 0.3s;
+    }
+    .btn:hover { 
+      background: #0056b3;
+      transform: scale(1.05);
+    }
+    .btn-danger {
+      background: #dc3545;
+    }
+    .btn-danger:hover {
+      background: #a71d2a;
+    }
+
+    /* Summary Panel */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 20px auto;
+      max-width: 1200px;
+    }
+    .summary-card {
+      background: #fff;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+      text-align: center;
+      font-weight: bold;
+    }
+    .summary-card span {
+      display: block;
+      font-size: 22px;
+      margin-top: 6px;
+      color: #007bff;
+    }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px auto;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      animation: fadeUp 0.6s ease-out;
+      max-width: 1200px;
+    }
+    th, td {
+      border: 1px solid #e0e0e0;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #007bff;
+      color: white;
+    }
+    tbody tr {
+      transition: background 0.3s;
+      animation: rowFade 0.4s ease-in;
+    }
+    tbody tr:hover {
+      background: #f1f9ff;
+    }
+
+    /* Charts */
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      max-width: 1200px;
+      margin: 20px auto;
+    }
+    .charts-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      max-width: 1200px;
+      margin: 20px auto;
+    }
+    .chart-card, .info-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+      padding: 12px;
+    }
+    .info-card h3 {
+      margin: 8px 0 12px;
+      font-size: 16px;
+      color: #333;
+    }
+    .list {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .list li {
+      margin: 6px 0;
+    }
+
+    /* Animations */
+    @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+    @keyframes slideIn { from {transform: translateY(-20px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
+    @keyframes fadeUp { from {opacity: 0; transform: translateY(20px);} to {opacity: 1; transform: translateY(0);} }
+    @keyframes rowFade { from {opacity: 0;} to {opacity: 1;} }
+
+    /* Responsive */
+    @media (max-width: 1000px) {
+      .charts { grid-template-columns: 1fr; }
+      .charts-2 { grid-template-columns: 1fr; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="https://img.icons8.com/color/96/document.png" alt="Logo">
+    <h1>Gate Entry Register</h1>
+  </header>
+
+  <div class="form-container">
+    <label>Scan QR / MRN Sticker:</label>
+    <input type="text" id="qrInput" placeholder="Scan QR here" oninput="handleQRScan()"><br>
+
+    <label>MRN No:</label>
+    <input type="text" id="mrn" required><br>
+
+    <label>Invoice No:</label>
+    <input type="text" id="invoice" required><br>
+
+    <label>Supplier:</label>
+    <input type="text" id="supplier" required onchange="updateItemsBySupplier(this.value)"><br>
+
+    <label>Vehicle No:</label>
+    <input type="text" id="vehicle" required><br>
+
+    <label>Item Description:</label>
+    <select id="item" required>
+      <option value="">Select Item</option>
+    </select><br>
+
+    <label>Quantity:</label>
+    <input type="number" id="qty" required><br>
+
+    <label>Received By:</label>
+    <input type="text" id="receivedBy" required><br>
+
+    <button class="btn" onclick="addEntry()">🖊 Save Entry</button>
+    <button class="btn" onclick="exportToExcel()">📤 Export to Excel</button>
+    <button class="btn" onclick="printTable()">🖨 Print</button>
+    <button class="btn btn-danger" onclick="clearTable()">🗑 Clear Table</button>
+    <button class="btn" onclick="openAnalytics()">📊 Show Analytics</button>
+
+    <input type="text" id="searchBox" placeholder="Search MRN / Supplier / Item / Invoice" oninput="filterTable()" style="margin-left:10px; padding:8px; border-radius:6px; border:1px solid #ccc; width:250px;">
+    <select id="dateFilter" onchange="renderTable()" style="margin-left:10px; padding:8px;">
+      <option value="today">Today</option>
+      <option value="all">All</option>
+    </select>
+  </div>
+
+  <div class="summary">
+    <div class="summary-card">Total Entries <span id="totalEntries">0</span></div>
+    <div class="summary-card">Total Quantity <span id="totalQty">0</span></div>
+    <div class="summary-card">Unique Suppliers <span id="uniqueSuppliers">0</span></div>
+    <div class="summary-card">Unique Vehicles <span id="uniqueVehicles">0</span></div>
+  </div>
+
+  <table id="registerTable">
+    <thead>
+      <tr>
+        <th>Sr. No</th>
+        <th>MRN No</th>
+        <th>Invoice No</th>
+        <th>Supplier</th>
+        <th>Vehicle No</th>
+        <th>Item</th>
+        <th>Quantity</th>
+        <th>Received By</th>
+        <th>Date & Time</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Top Info Cards -->
+  <div class="charts-2">
+    <div class="info-card">
+      <h3>📦 Top 5 Items Received (by Qty)</h3>
+      <ol class="list" id="topItemsList"></ol>
+    </div>
+    <div class="info-card">
+      <h3>🚚 Vehicles Summary</h3>
+      <ul class="list" id="vehiclesSummaryList"></ul>
+    </div>
+  </div>
+
+  <!-- Main Charts Row 1 -->
+  <div class="charts">
+    <div class="chart-card">
+      <canvas id="supplierQtyPie"></canvas>
+    </div>
+    <div class="chart-card">
+      <canvas id="dailyMRNLine"></canvas>
+    </div>
+    <div class="chart-card">
+      <canvas id="topItemsBar"></canvas>
+    </div>
+  </div>
+
+  <!-- Main Charts Row 2 -->
+  <div class="charts">
+    <div class="chart-card">
+      <canvas id="vehicleEntriesBar"></canvas>
+    </div>
+    <div class="chart-card">
+      <canvas id="supplierPerfBar"></canvas>
+    </div>
+    <div class="chart-card">
+      <canvas id="weeklyTrendsLine"></canvas>
+    </div>
+  </div>
+
+  <audio id="successSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+  <audio id="errorSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+
+  <script>
+    let registerData = [];
+    let lastFiltered = [];
+
+    // ===== Supplier → Part Mapping =====
+    const supplierParts = {
+      "Supplier A": ["Part 1", "Part 2", "Part 3"],
+      "Supplier B": ["Part X", "Part Y"],
+      "Supplier C": ["Part Alpha", "Part Beta", "Part Gamma"]
+      // Add all your suppliers and their parts here
+    };
+
+    window.onload = () => {
+      const saved = localStorage.getItem("registerData");
+      if (saved) registerData = JSON.parse(saved);
+      renderTable();
+      document.getElementById("qrInput").focus();
+    };
+
+    function updateItemsBySupplier(supplierName) {
+      const itemSelect = document.getElementById("item");
+      itemSelect.innerHTML = '<option value="">Select Item</option>'; // reset
+      const parts = supplierParts[supplierName] || [];
+      parts.forEach(part => {
+        const option = document.createElement("option");
+        option.value = part;
+        option.textContent = part;
+        itemSelect.appendChild(option);
+      });
+      if (parts.length > 0) itemSelect.value = parts[0]; // auto-select first
+    }
+
+    function handleQRScan() {
+      const qrInput = document.getElementById("qrInput");
+      const qrValue = qrInput.value.trim();
+      if (!qrValue.includes("$")) return;
+
+      const parts = qrValue.split("$");
+      document.getElementById("mrn").value = parts[0] || "";
+      document.getElementById("invoice").value = parts[1] || "";
+      document.getElementById("supplier").value = parts[2] || "";
+      document.getElementById("vehicle").value = parts[4] || "";
+
+      // Populate items dropdown
+      updateItemsBySupplier(parts[2] || "");
+
+      qrInput.value = "";
+      qrInput.focus();
+    }
+
+    function addEntry() {
+      const entry = {
+        mrn: document.getElementById("mrn").value.trim(),
+        invoice: document.getElementById("invoice").value.trim(),
+        supplier: document.getElementById("supplier").value.trim(),
+        vehicle: document.getElementById("vehicle").value.trim(),
+        item: document.getElementById("item").value.trim(),
+        qty: parseInt(document.getElementById("qty").value.trim(), 10),
+        receivedBy: document.getElementById("receivedBy").value.trim(),
+        dateTime: new Date().toLocaleString()
+      };
+
+      for (let key in entry) {
+        if (!entry[key]) {
+          alert("Please fill all fields before saving!");
+          return;
+        }
+      }
+
+      const exists = registerData.some(e => e.mrn === entry.mrn && e.item === entry.item);
+      if (exists) {
+        document.getElementById("errorSound").play();
+        alert("This MRN with this Item is already scanned!");
+        return;
+      }
+
+      registerData.push(entry);
+      saveToLocal();
+      renderTable();
+      document.getElementById("successSound").play();
+
+      document.getElementById("item").value = "";
+      document.getElementById("qty").value = "";
+      document.getElementById("qrInput").focus();
+    }
+
+    // ===== Rest of your functions (renderTable, updateSummary, updateInfoCards, exportToExcel, printTable, clearTable, filterTable, charts) =====
+    // Keep exactly as in your original code
+
+
+    function renderTable() {
+      const filter = document.getElementById("dateFilter").value;
+      const today = new Date().toLocaleDateString();
+      const tbody = document.querySelector("#registerTable tbody");
+      tbody.innerHTML = "";
+
+      let filtered = registerData;
+      if (filter === "today") {
+        filtered = registerData.filter(e => new Date(e.dateTime).toLocaleDateString() === today);
+      }
+      lastFiltered = filtered;
+
+      filtered.forEach((e, index) => {
+        const row = `<tr>
+          <td>${index + 1}</td>
+          <td>${e.mrn}</td>
+          <td>${e.invoice}</td>
+          <td>${e.supplier}</td>
+          <td>${e.vehicle}</td>
+          <td>${e.item}</td>
+          <td>${e.qty}</td>
+          <td>${e.receivedBy}</td>
+          <td>${e.dateTime}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+
+      updateSummary(filtered);
+      updateInfoCards(filtered);
+      updateCharts(filtered);
+    }
+
+    function updateSummary(data) {
+      document.getElementById("totalEntries").innerText = data.length;
+      document.getElementById("totalQty").innerText = data.reduce((a,b)=>a + (Number(b.qty)||0),0);
+      document.getElementById("uniqueSuppliers").innerText = new Set(data.map(e=>e.supplier)).size;
+      document.getElementById("uniqueVehicles").innerText = new Set(data.map(e=>e.vehicle)).size;
+    }
+
+    function updateInfoCards(data) {
+      // Top 5 Items by Qty
+      const byItem = groupSum(data, e => e.item, e => Number(e.qty)||0);
+      const topItems = Object.entries(byItem).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      const topItemsList = document.getElementById("topItemsList");
+      topItemsList.innerHTML = topItems.length ? topItems.map(([k,v])=>`<li><strong>${k}</strong> — ${v}</li>`).join("") : "<li>No data</li>";
+
+      // Vehicles Summary: total unique + top 5 by entries
+      const byVehicle = groupCount(data, e => e.vehicle);
+      const uniqueCount = Object.keys(byVehicle).length;
+      const topVeh = Object.entries(byVehicle).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      const vehiclesSummaryList = document.getElementById("vehiclesSummaryList");
+      vehiclesSummaryList.innerHTML = `
+        <li><strong>Total Vehicles (unique):</strong> ${uniqueCount}</li>
+        ${topVeh.map(([k,v])=>`<li>${k}: ${v} entr${v>1?'ies':'y'}</li>`).join("") || "<li>No vehicle data</li>"}
+      `;
+    }
+
+    function saveToLocal() {
+      localStorage.setItem("registerData", JSON.stringify(registerData));
+    }
+
+    function exportToExcel() {
+      const ws = XLSX.utils.json_to_sheet(registerData.map((e, i) => ({
+        "Sr. No": i + 1,
+        "MRN No": e.mrn,
+        "Invoice No": e.invoice,
+        "Supplier": e.supplier,
+        "Vehicle No": e.vehicle,
+        "Item": e.item,
+        "Quantity": e.qty,
+        "Received By": e.receivedBy,
+        "Date & Time": e.dateTime
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Register");
+      XLSX.writeFile(wb, "InvoiceEntryRegister.xlsx");
+    }
+
+    function printTable() {
+      const printContents = document.getElementById("registerTable").outerHTML;
+      const newWin = window.open("");
+      newWin.document.write("<html><head><title>Print</title></head><body>");
+      newWin.document.write(printContents);
+      newWin.document.write("</body></html>");
+      newWin.print();
+      newWin.close();
+    }
+
+    function clearTable() {
+      if (confirm("Are you sure you want to clear all entries?")) {
+        registerData = [];
+        localStorage.removeItem("registerData");
+        renderTable();
+      }
+    }
+
+  function filterTable() {
+  const query = document.getElementById("searchBox").value.toLowerCase();
+  const rows = document.querySelectorAll("#registerTable tbody tr");
+  let filteredData = [];
+
+  rows.forEach((row, i) => {
+    const mrn = row.cells[1].textContent.toLowerCase();
+    const invoice = row.cells[2].textContent.toLowerCase();
+    const supplier = row.cells[3].textContent.toLowerCase();
+    const item = row.cells[5].textContent.toLowerCase();
+
+    if (mrn.includes(query) || invoice.includes(query) || supplier.includes(query) || item.includes(query)) {
+      row.style.display = "";
+      filteredData.push(lastFiltered[i]);
+    } else {
+      row.style.display = "none";
+    }
+  });
+
+  updateSummary(filteredData);
+  updateInfoCards(filteredData);
+  updateCharts(filteredData);
+}
+
+
+    // ===== Helpers =====
+    function groupSum(arr, keyFn, valFn) {
+      const out = {};
+      arr.forEach(e => {
+        const k = keyFn(e);
+        const v = valFn(e);
+        out[k] = (out[k] || 0) + (Number.isFinite(v) ? v : 0);
+      });
+      return out;
+    }
+    function groupCount(arr, keyFn) {
+      const out = {};
+      arr.forEach(e => {
+        const k = keyFn(e);
+        out[k] = (out[k] || 0) + 1;
+      });
+      return out;
+    }
+    function getDateKey(dtStr) {
+      const d = new Date(dtStr);
+      return isNaN(d) ? "Invalid" : d.toLocaleDateString();
+    }
+    function getISOWeekKey(dtStr) {
+      const d = new Date(dtStr);
+      if (isNaN(d)) return "Invalid";
+      // ISO week calc
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2,'0')}`;
+    }
+
+    // ===== Charts =====
+    let charts = {};
+
+    function destroyChart(id) {
+      if (charts[id]) { charts[id].destroy(); charts[id] = null; }
+    }
+
+    function updateCharts(data) {
+      // Groupings
+      const byDateCount = groupCount(data, e => getDateKey(e.dateTime));
+      const byDateQty = groupSum(data, e => getDateKey(e.dateTime), e => Number(e.qty)||0);
+      const bySupplierQty = groupSum(data, e => e.supplier, e => Number(e.qty)||0);
+      const bySupplierEntries = groupCount(data, e => e.supplier);
+      const byItemQty = groupSum(data, e => e.item, e => Number(e.qty)||0);
+      const byVehicleEntries = groupCount(data, e => e.vehicle);
+      const byWeekCount = groupCount(data, e => getISOWeekKey(e.dateTime));
+      const byWeekQty = groupSum(data, e => getISOWeekKey(e.dateTime), e => Number(e.qty)||0);
+
+      // Sort date keys ascending
+      const dateKeys = Object.keys(byDateCount).filter(k=>k!=="Invalid").sort((a,b)=> new Date(a) - new Date(b));
+      const weekKeys = Object.keys(byWeekCount).filter(k=>k!=="Invalid").sort();
+
+      // Supplier Pie (by Qty)
+      destroyChart('supplierQtyPie');
+      charts['supplierQtyPie'] = new Chart(document.getElementById('supplierQtyPie'), {
+        type: 'pie',
+        data: {
+          labels: Object.keys(bySupplierQty),
+          datasets: [{ label: 'Qty by Supplier', data: Object.values(bySupplierQty) }]
+        },
+        options: {
+          plugins: { title: { display: true, text: '📊 Supplier Distribution (by Quantity)' }, legend: { position: 'bottom' } }
+        }
+      });
+
+      // Daily MRNs (entries)
+      destroyChart('dailyMRNLine');
+      charts['dailyMRNLine'] = new Chart(document.getElementById('dailyMRNLine'), {
+        type: 'line',
+        data: {
+          labels: dateKeys,
+          datasets: [{ label: 'Entries per Day', data: dateKeys.map(k=>byDateCount[k]||0), tension: 0.3 }]
+        },
+        options: { plugins: { title: { display: true, text: '📅 Daily MRN Entries' } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Top 5 Items (by Qty)
+      const topItems = Object.entries(byItemQty).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      destroyChart('topItemsBar');
+      charts['topItemsBar'] = new Chart(document.getElementById('topItemsBar'), {
+        type: 'bar',
+        data: { labels: topItems.map(e=>e[0]), datasets: [{ label: 'Qty', data: topItems.map(e=>e[1]) }] },
+        options: { plugins: { title: { display: true, text: '📦 Top 5 Items (by Quantity)' } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Vehicle Entries (Top 5)
+      const topVehicles = Object.entries(byVehicleEntries).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      destroyChart('vehicleEntriesBar');
+      charts['vehicleEntriesBar'] = new Chart(document.getElementById('vehicleEntriesBar'), {
+        type: 'bar',
+        data: { labels: topVehicles.map(e=>e[0]), datasets: [{ label: 'Entries', data: topVehicles.map(e=>e[1]) }] },
+        options: { plugins: { title: { display: true, text: '🚚 Vehicles Summary (Top by Entries)' } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Supplier Performance (Qty + Entries) – dual bars
+      const supNames = Array.from(new Set([...Object.keys(bySupplierQty), ...Object.keys(bySupplierEntries)]));
+      destroyChart('supplierPerfBar');
+      charts['supplierPerfBar'] = new Chart(document.getElementById('supplierPerfBar'), {
+        type: 'bar',
+        data: {
+          labels: supNames,
+          datasets: [
+            { label: 'Quantity', data: supNames.map(s=>bySupplierQty[s]||0) },
+            { label: 'Entries', data: supNames.map(s=>bySupplierEntries[s]||0) }
+          ]
+        },
+        options: {
+          plugins: { title: { display: true, text: '🏭 Suppliers Performance' } },
+          responsive: true,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      // Weekly Trends (Entries & Qty)
+      destroyChart('weeklyTrendsLine');
+      charts['weeklyTrendsLine'] = new Chart(document.getElementById('weeklyTrendsLine'), {
+        type: 'line',
+        data: {
+          labels: weekKeys,
+          datasets: [
+            { label: 'Entries / Week', data: weekKeys.map(k=>byWeekCount[k]||0), tension: 0.3 },
+            { label: 'Total Qty / Week', data: weekKeys.map(k=>byWeekQty[k]||0), tension: 0.3 }
+          ]
+        },
+        options: { plugins: { title: { display: true, text: '📅 Weekly Trends' } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+  </script>
+</body>
+</html>
